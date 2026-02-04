@@ -1,0 +1,6 @@
+@DiscussionService_HostAddress = http://localhost:5193
+
+GET {{DiscussionService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
