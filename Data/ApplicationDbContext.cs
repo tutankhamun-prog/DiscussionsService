@@ -40,6 +40,7 @@ namespace DiscussionsService.Data
                 entity.Property(e => e.DateCreation)
                     .HasDefaultValueSql("GETUTCDATE()");
 
+                //acclerer les recherches par environnement et equipe
                 entity.HasIndex(e => e.EnvironmentId);
                 entity.HasIndex(e => e.TeamId);
             });
@@ -57,7 +58,7 @@ namespace DiscussionsService.Data
                     .HasForeignKey(e => e.ChatId)
                     .OnDelete(DeleteBehavior.Cascade);
 
-                // Index pour éviter les doublons
+                // evite ykon user nfso kayn 2 fois f chat wa7d
                 entity.HasIndex(e => new { e.ChatId, e.UserId })
                     .IsUnique();
             });
@@ -78,6 +79,7 @@ namespace DiscussionsService.Data
                     .HasForeignKey(e => e.ChatId)
                     .OnDelete(DeleteBehavior.Cascade);
 
+                //hna accelerer les recherches par chat, sender et date d envoi
                 entity.HasIndex(e => e.ChatId);
                 entity.HasIndex(e => e.SenderId);
                 entity.HasIndex(e => e.SentAt);

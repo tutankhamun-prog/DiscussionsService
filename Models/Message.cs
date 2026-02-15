@@ -19,15 +19,19 @@ namespace DiscussionsService.Models
         public string Content { get; set; } = string.Empty;
 
         public string? FileName { get; set; }
+
         public string? FileUrl { get; set; }
+
         public long? FileSize { get; set; }
 
         public DateTime SentAt { get; set; } = DateTime.UtcNow;
 
         public bool IsEdited { get; set; } = false;
+
         public DateTime? EditedAt { get; set; }
 
-        // Navigation property
+        public bool IsSystemMessage { get; set; } = false;
+
         [ForeignKey("ChatId")]
         public Chat Chat { get; set; } = null!;
     }

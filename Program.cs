@@ -1,3 +1,4 @@
+using DiscussionService.Services;
 using DiscussionsService.Data;
 using DiscussionsService.Hubs;
 using DiscussionsService.Repositories;
@@ -7,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.Configure<FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = 104857600; // 100 MB
@@ -23,7 +25,6 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Description = "Microservice for managing chats and messages with SignalR"
     });
-
 });
 
 // Database Configuration
@@ -48,8 +49,14 @@ builder.Services.AddScoped<IMessageRepository, MessageRepository>();
 // Service Layer - Dependency Injection
 builder.Services.AddScoped<IChatService, ChatService>();
 
-//  File Storage Service
+// File Storage Service
 builder.Services.AddScoped<IFileStorageService, FileStorageService>();
+
+// Kafka Producer
+builder.Services.AddSingleton<IEventProducer, KafkaProducer>();
+
+// Kafka Consumer
+builder.Services.AddHostedService<KafkaConsumer>();
 
 // CORS Configuration
 builder.Services.AddCors(options =>
@@ -76,9 +83,9 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+//app.UseHttpsRedirection();
 
-//  Servir les fichiers statiques (pour accéder aux uploads)
+// Servir les fichiers statiques (pour accéder aux uploads)
 app.UseStaticFiles();
 
 // Configurer le serveur de fichiers pour le dossier uploads
@@ -92,7 +99,7 @@ app.UseFileServer(new FileServerOptions
 {
     FileProvider = new PhysicalFileProvider(uploadsPath),
     RequestPath = "/uploads",
-    EnableDirectoryBrowsing = false //  À désactiver en production pour la sécurité
+    EnableDirectoryBrowsing = false
 });
 
 app.UseCors("AllowAngularApp");
@@ -100,6 +107,7 @@ app.UseCors("AllowAngularApp");
 app.UseAuthorization();
 
 app.MapControllers();
+
 app.MapHealthChecks("/health");
 
 // SignalR Hub mapping

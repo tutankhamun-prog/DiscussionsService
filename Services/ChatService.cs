@@ -1,4 +1,6 @@
-﻿using DiscussionsService.DTOs;
+﻿using DiscussionService.Events;
+using DiscussionService.Services;
+using DiscussionsService.DTOs;
 using DiscussionsService.Models;
 using DiscussionsService.Repositories;
 
@@ -9,15 +11,18 @@ namespace DiscussionsService.Services
         private readonly IChatRepository _chatRepository;
         private readonly IMessageRepository _messageRepository;
         private readonly ILogger<ChatService> _logger;
+        private readonly IEventProducer _eventProducer;
 
         public ChatService(
             IChatRepository chatRepository,
             IMessageRepository messageRepository,
-            ILogger<ChatService> logger)
+            ILogger<ChatService> logger,
+            IEventProducer eventProducer)
         {
             _chatRepository = chatRepository ?? throw new ArgumentNullException(nameof(chatRepository));
             _messageRepository = messageRepository ?? throw new ArgumentNullException(nameof(messageRepository));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _eventProducer = eventProducer ?? throw new ArgumentNullException(nameof(eventProducer));
         }
 
         public async Task<ChatResponseDto?> GetChatByIdAsync(Guid id)
@@ -75,6 +80,25 @@ namespace DiscussionsService.Services
             var createdChat = await _chatRepository.CreateAsync(chat);
 
             _logger.LogInformation("Chat created successfully: {ChatId}", createdChat.Id);
+
+            // Publier événement Kafka
+            try
+            {
+                var chatCreatedEvent = new ChatCreatedEvent
+                {
+                    ChatId = createdChat.Id.ToString(),
+                    Titre = createdChat.Titre,
+                    ChatType = createdChat.ChatType,
+                    CreatedAt = createdChat.DateCreation
+                };
+
+                await _eventProducer.ProduceAsync("chat.created", chatCreatedEvent);
+                _logger.LogInformation("Chat created event published for: {ChatId}", createdChat.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to publish chat created event for: {ChatId}", createdChat.Id);
+            }
 
             return MapToChatResponseDto(createdChat);
         }
@@ -136,6 +160,28 @@ namespace DiscussionsService.Services
 
             _logger.LogInformation("Message sent successfully: {MessageId}", createdMessage.Id);
 
+            // Publier événement Kafka
+            try
+            {
+                var messageSentEvent = new MessageSentEvent
+                {
+                    MessageId = createdMessage.Id.ToString(),
+                    ChatId = createdMessage.ChatId.ToString(),
+                    SenderId = createdMessage.SenderId.ToString(),
+                    Content = createdMessage.Content,
+                    SentAt = createdMessage.SentAt,
+                    FileName = createdMessage.FileName,
+                    FileUrl = createdMessage.FileUrl
+                };
+
+                await _eventProducer.ProduceAsync("message.sent", messageSentEvent);
+                _logger.LogInformation("Message sent event published for: {MessageId}", createdMessage.Id);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to publish message sent event for: {MessageId}", createdMessage.Id);
+            }
+
             return MapToMessageResponseDto(createdMessage);
         }
 
@@ -174,7 +220,8 @@ namespace DiscussionsService.Services
                 FileSize = message.FileSize,
                 SentAt = message.SentAt.ToString("o"),
                 IsEdited = message.IsEdited,
-                EditedAt = message.EditedAt?.ToString("o")
+                EditedAt = message.EditedAt?.ToString("o"),
+                IsSystemMessage = message.IsSystemMessage
             };
         }
     }

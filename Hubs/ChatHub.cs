@@ -65,13 +65,13 @@ namespace DiscussionsService.Hubs
             }
         }
 
-        // ✅ Notification de "typing" (l'utilisateur est en train de taper) - CORRIGÉ
+        // Notification de "typing" (l'utilisateur est en train de taper) - CORRIGÉ
         public async Task UserTyping(string chatId, string userId)
         {
             await Clients.OthersInGroup(chatId).SendAsync("UserTyping", chatId, userId);
         }
 
-        // ✅ Notification de "stopped typing" - CORRIGÉ
+        // Notification de "stopped typing" - CORRIGÉ
         public async Task UserStoppedTyping(string chatId, string userId)
         {
             await Clients.OthersInGroup(chatId).SendAsync("UserStoppedTyping", chatId, userId);

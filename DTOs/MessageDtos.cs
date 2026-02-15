@@ -23,5 +23,6 @@
         public string SentAt { get; set; } = string.Empty;
         public bool IsEdited { get; set; }
         public string? EditedAt { get; set; }
+        public bool IsSystemMessage { get; set; } = false;
     }
 }
