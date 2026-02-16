@@ -90,6 +90,33 @@ namespace DiscussionService.Migrations
                     b.ToTable("ChatParticipants");
                 });
 
+            modelBuilder.Entity("DiscussionsService.Models.LastReadMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ChatId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("LastReadAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChatId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("UserId", "ChatId")
+                        .IsUnique();
+
+                    b.ToTable("LastReadMessages");
+                });
+
             modelBuilder.Entity("DiscussionsService.Models.Message", b =>
                 {
                     b.Property<Guid>("Id")
@@ -118,6 +145,9 @@ namespace DiscussionService.Migrations
                     b.Property<bool>("IsEdited")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("IsSystemMessage")
+                        .HasColumnType("bit");
+
                     b.Property<Guid>("SenderId")
                         .HasColumnType("uniqueidentifier");
 
@@ -141,6 +171,17 @@ namespace DiscussionService.Migrations
                 {
                     b.HasOne("DiscussionsService.Models.Chat", "Chat")
                         .WithMany("Participants")
+                        .HasForeignKey("ChatId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Chat");
+                });
+
+            modelBuilder.Entity("DiscussionsService.Models.LastReadMessage", b =>
+                {
+                    b.HasOne("DiscussionsService.Models.Chat", "Chat")
+                        .WithMany()
                         .HasForeignKey("ChatId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

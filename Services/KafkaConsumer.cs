@@ -6,6 +6,8 @@ using DiscussionsService.Repositories;
 using DiscussionsService.Services;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using System.Net.Http;
+using System.Net.Http.Json;
 using ChatMessage = DiscussionsService.Models.Message;
 
 namespace DiscussionsService.Services
@@ -15,16 +17,19 @@ namespace DiscussionsService.Services
         private readonly IServiceProvider _serviceProvider;
         private readonly IConfiguration _configuration;
         private readonly ILogger<KafkaConsumer> _logger;
+        private readonly IHttpClientFactory _httpClientFactory;
         private IConsumer<Ignore, string>? _consumer;
 
         public KafkaConsumer(
             IServiceProvider serviceProvider,
             IConfiguration configuration,
-            ILogger<KafkaConsumer> logger)
+            ILogger<KafkaConsumer> logger,
+            IHttpClientFactory httpClientFactory)
         {
             _serviceProvider = serviceProvider;
             _configuration = configuration;
             _logger = logger;
+            _httpClientFactory = httpClientFactory;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -90,6 +95,26 @@ namespace DiscussionsService.Services
             }, stoppingToken);
 
             await Task.CompletedTask;
+        }
+
+        private async Task<string> GetUserDisplayNameAsync(Guid userId)
+        {
+            try
+            {
+                var httpClient = _httpClientFactory.CreateClient("UserService");
+                var user = await httpClient.GetFromJsonAsync<UserDto>($"/api/Users/{userId}");
+
+                if (user != null)
+                {
+                    return $"{user.FirstName} {user.LastName}".Trim();
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to fetch user {UserId} from UserService", userId);
+            }
+
+            return userId.ToString().Substring(0, 8);
         }
 
         private async Task HandleEnvironmentCreatedAsync(string message)
@@ -220,12 +245,14 @@ namespace DiscussionsService.Services
                 _logger.LogInformation("Added user {UserId} to general chat {ChatId} of environment {EnvironmentId}",
                     userAddedEvent.UserId, generalChat.Id, userAddedEvent.EnvironmentId);
 
+                var userName = await GetUserDisplayNameAsync(userGuid);
+
                 var systemMessage = new ChatMessage
                 {
                     Id = Guid.NewGuid(),
                     ChatId = generalChat.Id,
                     SenderId = Guid.Empty,
-                    Content = $"User {userGuid} added to the environment",
+                    Content = $"{userName} added to the environment",
                     SentAt = DateTime.UtcNow,
                     IsSystemMessage = true
                 };
@@ -233,8 +260,8 @@ namespace DiscussionsService.Services
                 await dbContext.Messages.AddAsync(systemMessage);
                 await dbContext.SaveChangesAsync();
 
-                _logger.LogInformation("System message created for user {UserId} addition to chat {ChatId}",
-                    userAddedEvent.UserId, generalChat.Id);
+                _logger.LogInformation("System message created for user {UserId} ({UserName}) addition to chat {ChatId}",
+                    userAddedEvent.UserId, userName, generalChat.Id);
             }
             catch (Exception ex)
             {
@@ -314,6 +341,14 @@ namespace DiscussionsService.Services
             _consumer?.Dispose();
             base.Dispose();
         }
+    }
+
+    public class UserDto
+    {
+        public Guid Id { get; set; }
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
     }
 
     public class EnvironmentCreatedEvent

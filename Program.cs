@@ -58,6 +58,13 @@ builder.Services.AddSingleton<IEventProducer, KafkaProducer>();
 // Kafka Consumer
 builder.Services.AddHostedService<KafkaConsumer>();
 
+// HttpClient pour appeler UserService
+builder.Services.AddHttpClient("UserService", client =>
+{
+    client.BaseAddress = new Uri("http://localhost:5236");
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+
 // CORS Configuration
 builder.Services.AddCors(options =>
 {

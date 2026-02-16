@@ -30,6 +30,9 @@
         public string DateCreation { get; set; } = string.Empty;
         public List<ParticipantDto> Participants { get; set; } = new List<ParticipantDto>();
         public int MessageCount { get; set; }
+        public int UnreadCount { get; set; } = 0;  
+        public string? LastMessageAt { get; set; }  
+        public string? LastMessagePreview { get; set; }  
     }
 
     // Participant dans un chat

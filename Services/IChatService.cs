@@ -12,5 +12,7 @@ namespace DiscussionsService.Services
         Task<bool> DeleteChatAsync(Guid id);
         Task<IEnumerable<MessageResponseDto>> GetChatMessagesAsync(Guid chatId);
         Task<MessageResponseDto> SendMessageAsync(Guid chatId, SendMessageRequestDto request);
+        Task MarkChatAsReadAsync(Guid chatId, Guid userId);
+        Task<int> GetUnreadCountAsync(Guid chatId, Guid userId);
     }
 }

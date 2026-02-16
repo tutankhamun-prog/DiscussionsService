@@ -146,5 +146,44 @@ namespace DiscussionsService.Controllers
                 return StatusCode(500, new { message = "An error occurred while sending the message" });
             }
         }
+
+        // POST /api/chats/{chatId}/read
+        [HttpPost("{chatId}/read")]
+        [ProducesResponseType(200)]
+        public async Task<IActionResult> MarkChatAsRead(Guid chatId, [FromBody] MarkAsReadRequestDto request)
+        {
+            try
+            {
+                await _chatService.MarkChatAsReadAsync(chatId, request.UserId);
+                return Ok(new { message = "Chat marked as read" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error marking chat {ChatId} as read", chatId);
+                return StatusCode(500, new { message = "An error occurred" });
+            }
+        }
+
+        // GET /api/chats/{chatId}/unread/{userId}
+        [HttpGet("{chatId}/unread/{userId}")]
+        [ProducesResponseType(typeof(int), 200)]
+        public async Task<ActionResult<int>> GetUnreadCount(Guid chatId, Guid userId)
+        {
+            try
+            {
+                var count = await _chatService.GetUnreadCountAsync(chatId, userId);
+                return Ok(count);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error getting unread count for chat {ChatId}", chatId);
+                return StatusCode(500, new { message = "An error occurred" });
+            }
+        }
+    }
+
+    public class MarkAsReadRequestDto
+    {
+        public Guid UserId { get; set; }
     }
 }

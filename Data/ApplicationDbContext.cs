@@ -13,6 +13,7 @@ namespace DiscussionsService.Data
         public DbSet<Chat> Chats { get; set; }
         public DbSet<ChatParticipant> ChatParticipants { get; set; }
         public DbSet<Message> Messages { get; set; }
+        public DbSet<LastReadMessage> LastReadMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -22,7 +23,6 @@ namespace DiscussionsService.Data
             modelBuilder.Entity<Chat>(entity =>
             {
                 entity.HasKey(e => e.Id);
-
                 entity.Property(e => e.Id)
                     .ValueGeneratedOnAdd();
 
@@ -83,6 +83,24 @@ namespace DiscussionsService.Data
                 entity.HasIndex(e => e.ChatId);
                 entity.HasIndex(e => e.SenderId);
                 entity.HasIndex(e => e.SentAt);
+            });
+
+            // Configuration LastReadMessage
+            modelBuilder.Entity<LastReadMessage>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+
+                entity.HasOne(e => e.Chat)
+                    .WithMany()
+                    .HasForeignKey(e => e.ChatId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // evite ykon user nfso kayn 2 fois f nfs chat
+                entity.HasIndex(e => new { e.UserId, e.ChatId })
+                    .IsUnique();
+
+                // accelerer les recherches par user
+                entity.HasIndex(e => e.UserId);
             });
         }
     }
